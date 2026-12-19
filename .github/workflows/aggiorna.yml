@@ -1,0 +1,24 @@
+name: Aggiorna quotazioni
+on:
+  schedule:
+    - cron: "37 18 * * 1-5"   # sera, dopo la chiusura del MOT (ora UTC)
+    - cron: "17 5 * * 2-6"    # mattina dopo, di riserva
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: aggiorna
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scarica i prezzi
+        id: prezzi
+        run: python3 aggiorna.py
+      - name: Salva i file aggiornati
+        if: always() && steps.prezzi.outcome != 'skipped'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add json
+          git diff --cached --quiet || (git commit -m "Quotazioni aggiornate" && git push)
